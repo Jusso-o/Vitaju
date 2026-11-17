@@ -1,0 +1,419 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "1. Health check": {
+                "name": "1. Health check",
+                "path": "::1. Health check",
+                "id": "6475e09d7de62e555c88e758a1166a8d",
+                "groups": {},
+                "checks": {
+                    "GET /api/health -> 200": {
+                        "name": "GET /api/health -> 200",
+                        "path": "::1. Health check::GET /api/health -> 200",
+                        "id": "659e01eeb27a326c7fc93163f546c02c",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "status = ok": {
+                        "name": "status = ok",
+                        "path": "::1. Health check::status = ok",
+                        "id": "be457cca065a398b675cc2116ab883ef",
+                        "passes": 1,
+                        "fails": 0
+                    }
+                }
+            },
+            "2. Criar sessão (fluxo principal do app)": {
+                "path": "::2. Criar sessão (fluxo principal do app)",
+                "id": "6a9459db1e8916bb91011c8866aae4f1",
+                "groups": {},
+                "checks": {
+                    "POST /api/sessions -> 201": {
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "POST /api/sessions -> 201",
+                        "path": "::2. Criar sessão (fluxo principal do app)::POST /api/sessions -> 201",
+                        "id": "9dc3ef25c04623ed47dee610736e2981"
+                    },
+                    "header Location presente": {
+                        "name": "header Location presente",
+                        "path": "::2. Criar sessão (fluxo principal do app)::header Location presente",
+                        "id": "f13cbba7715dc2071cda83d403bbdea1",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "retorna id numérico": {
+                        "name": "retorna id numérico",
+                        "path": "::2. Criar sessão (fluxo principal do app)::retorna id numérico",
+                        "id": "eff3cea4c10b2f3fccfc5ce1945d3c8e",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "ecoa exerciseId": {
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "ecoa exerciseId",
+                        "path": "::2. Criar sessão (fluxo principal do app)::ecoa exerciseId",
+                        "id": "11e8da2125bebe3fe903fbe1f6d82724"
+                    },
+                    "ecoa movementCount": {
+                        "fails": 0,
+                        "name": "ecoa movementCount",
+                        "path": "::2. Criar sessão (fluxo principal do app)::ecoa movementCount",
+                        "id": "58402a602a81fe94a76b3a0b8f71eee5",
+                        "passes": 1
+                    },
+                    "ecoa detectedFrames": {
+                        "name": "ecoa detectedFrames",
+                        "path": "::2. Criar sessão (fluxo principal do app)::ecoa detectedFrames",
+                        "id": "5c0930977fb2460bbe59f87d8026d66a",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "ecoa durationSeconds": {
+                        "name": "ecoa durationSeconds",
+                        "path": "::2. Criar sessão (fluxo principal do app)::ecoa durationSeconds",
+                        "id": "060bdcb6a2eb7509cbbc97b8b4a459f2",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "startedAt em ISO-8601 (não timestamp numérico)": {
+                        "path": "::2. Criar sessão (fluxo principal do app)::startedAt em ISO-8601 (não timestamp numérico)",
+                        "id": "af91a49b05bfd8f7e07526ea211df750",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "startedAt em ISO-8601 (não timestamp numérico)"
+                    }
+                },
+                "name": "2. Criar sessão (fluxo principal do app)"
+            },
+            "3. Consultar sessão criada (persistência)": {
+                "path": "::3. Consultar sessão criada (persistência)",
+                "id": "193a94aef0458fde2d27d8f733dd5cc9",
+                "groups": {},
+                "checks": {
+                    "GET /api/sessions/{id} -> 200": {
+                        "path": "::3. Consultar sessão criada (persistência)::GET /api/sessions/{id} -> 200",
+                        "id": "fd93425cd509a6a8a8445e32fa5ac87d",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "GET /api/sessions/{id} -> 200"
+                    },
+                    "mesmo id": {
+                        "name": "mesmo id",
+                        "path": "::3. Consultar sessão criada (persistência)::mesmo id",
+                        "id": "9f1b957bfd2c1a35fa465d9316f11d23",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "nome persistido": {
+                        "name": "nome persistido",
+                        "path": "::3. Consultar sessão criada (persistência)::nome persistido",
+                        "id": "3f525585ba2e4d338195100c3759860a",
+                        "passes": 1,
+                        "fails": 0
+                    }
+                },
+                "name": "3. Consultar sessão criada (persistência)"
+            },
+            "4. Listagem": {
+                "path": "::4. Listagem",
+                "id": "2098b3ca4d14b42b849b05d720120c9d",
+                "groups": {},
+                "checks": {
+                    "GET /api/sessions -> 200": {
+                        "name": "GET /api/sessions -> 200",
+                        "path": "::4. Listagem::GET /api/sessions -> 200",
+                        "id": "a3040920a2425336665a9e498f591a3f",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "é um array": {
+                        "name": "é um array",
+                        "path": "::4. Listagem::é um array",
+                        "id": "1984c1b1cb6af5fef17e83cc1f0649da",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "no máximo 50 itens": {
+                        "path": "::4. Listagem::no máximo 50 itens",
+                        "id": "3fcb1d1c2f885d0a2fb604dce280f03c",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "no máximo 50 itens"
+                    },
+                    "contém a sessão recém-criada": {
+                        "name": "contém a sessão recém-criada",
+                        "path": "::4. Listagem::contém a sessão recém-criada",
+                        "id": "03fcd5ae0bfc3632c57a618b873cc707",
+                        "passes": 1,
+                        "fails": 0
+                    }
+                },
+                "name": "4. Listagem"
+            },
+            "5. Ordenação (mais recente primeiro)": {
+                "name": "5. Ordenação (mais recente primeiro)",
+                "path": "::5. Ordenação (mais recente primeiro)",
+                "id": "dff2cc5b6edfea79ef841c919ad6f3ce",
+                "groups": {},
+                "checks": {
+                    "sessão nova aparece antes da antiga": {
+                        "name": "sessão nova aparece antes da antiga",
+                        "path": "::5. Ordenação (mais recente primeiro)::sessão nova aparece antes da antiga",
+                        "id": "49c8ac1f884868b41deb17a314e3ecb0",
+                        "passes": 1,
+                        "fails": 0
+                    }
+                }
+            },
+            "6. Recurso inexistente": {
+                "path": "::6. Recurso inexistente",
+                "id": "99fac6dd51ff3a8bff75cd6e0be3717a",
+                "groups": {},
+                "checks": {
+                    "GET id inexistente -> 404": {
+                        "name": "GET id inexistente -> 404",
+                        "path": "::6. Recurso inexistente::GET id inexistente -> 404",
+                        "id": "9339a2dd7c7cdbeea8170e29ffec7cb3",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "GET id não numérico -> 400": {
+                        "name": "GET id não numérico -> 400",
+                        "path": "::6. Recurso inexistente::GET id não numérico -> 400",
+                        "id": "fd1a530c64257ea0cecfec582f3f434c",
+                        "passes": 1,
+                        "fails": 0
+                    }
+                },
+                "name": "6. Recurso inexistente"
+            },
+            "7. Validações (devem responder 400)": {
+                "name": "7. Validações (devem responder 400)",
+                "path": "::7. Validações (devem responder 400)",
+                "id": "c16eaad1e96b6b2553633daad789cb4d",
+                "groups": {},
+                "checks": {
+                    "rejeita movementCount negativo -> 400": {
+                        "fails": 0,
+                        "name": "rejeita movementCount negativo -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita movementCount negativo -> 400",
+                        "id": "a77fdcbf8fe547519f7e49e39f469754",
+                        "passes": 1
+                    },
+                    "rejeita detectedFrames negativo -> 400": {
+                        "name": "rejeita detectedFrames negativo -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita detectedFrames negativo -> 400",
+                        "id": "ff27a0b3ccfeebbeb1d53b7afdf59692",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "rejeita durationSeconds = 0 -> 400": {
+                        "id": "faea8846c5fd1effe10f3247d42e0b29",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "rejeita durationSeconds = 0 -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita durationSeconds = 0 -> 400"
+                    },
+                    "rejeita exerciseId vazio -> 400": {
+                        "name": "rejeita exerciseId vazio -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita exerciseId vazio -> 400",
+                        "id": "0385b733d3fe78a81114e976964d694c",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "rejeita exerciseId > 40 caracteres -> 400": {
+                        "fails": 0,
+                        "name": "rejeita exerciseId > 40 caracteres -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita exerciseId > 40 caracteres -> 400",
+                        "id": "be1a8dbfe78cda290d0eb8596c4428d4",
+                        "passes": 1
+                    },
+                    "rejeita exerciseName vazio -> 400": {
+                        "path": "::7. Validações (devem responder 400)::rejeita exerciseName vazio -> 400",
+                        "id": "11098ebf1b65bbc10d0b5c7767029e04",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "rejeita exerciseName vazio -> 400"
+                    },
+                    "rejeita exerciseName > 120 caracteres -> 400": {
+                        "id": "8eaf6b6e7c21ffce4a8ea73c88d6b532",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "rejeita exerciseName > 120 caracteres -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita exerciseName > 120 caracteres -> 400"
+                    },
+                    "rejeita startedAt no futuro -> 400": {
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "rejeita startedAt no futuro -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita startedAt no futuro -> 400",
+                        "id": "db9d0a32b514a8856679de2e8e786f2a"
+                    },
+                    "rejeita startedAt ausente -> 400": {
+                        "id": "05ec1e8b083f30224b7db594c2960a84",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "rejeita startedAt ausente -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita startedAt ausente -> 400"
+                    },
+                    "rejeita corpo incompleto -> 400": {
+                        "name": "rejeita corpo incompleto -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita corpo incompleto -> 400",
+                        "id": "4fe7215ab8050f3aacef9acbbde802ea",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "rejeita JSON malformado -> 400": {
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "rejeita JSON malformado -> 400",
+                        "path": "::7. Validações (devem responder 400)::rejeita JSON malformado -> 400",
+                        "id": "41cc10fcc23588ff644eb9c50615a853"
+                    }
+                }
+            },
+            "8. Valores limite aceitos": {
+                "path": "::8. Valores limite aceitos",
+                "id": "918f6f301141b7af271f111e1303cbd7",
+                "groups": {},
+                "checks": {
+                    "aceita movementCount=0, frames=0, duração=1 -> 201": {
+                        "name": "aceita movementCount=0, frames=0, duração=1 -> 201",
+                        "path": "::8. Valores limite aceitos::aceita movementCount=0, frames=0, duração=1 -> 201",
+                        "id": "32f0694ec37a17737191d918c3145ff2",
+                        "passes": 1,
+                        "fails": 0
+                    },
+                    "aceita exerciseId=40 e nome=120 caracteres -> 201": {
+                        "id": "faa891d661052ab4316905f143bef6fd",
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "aceita exerciseId=40 e nome=120 caracteres -> 201",
+                        "path": "::8. Valores limite aceitos::aceita exerciseId=40 e nome=120 caracteres -> 201"
+                    }
+                },
+                "name": "8. Valores limite aceitos"
+            }
+        },
+        "checks": {}
+    },
+    "metrics": {
+        "http_req_tls_handshaking": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0
+        },
+        "http_req_receiving": {
+            "avg": 0.3418318181818181,
+            "min": 0,
+            "med": 0.39735,
+            "max": 0.9647,
+            "p(90)": 0.7875399999999999,
+            "p(95)": 0.79217
+        },
+        "data_sent": {
+            "count": 5340,
+            "rate": 50334.66899299556
+        },
+        "http_req_sending": {
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0
+        },
+        "checks": {
+            "passes": 33,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 22,
+            "value": 0
+        },
+        "http_req_duration": {
+            "p(90)": 5.90622,
+            "p(95)": 6.457434999999999,
+            "avg": 3.7480181818181815,
+            "min": 1.5318,
+            "med": 3.10495,
+            "max": 9.7606,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "http_req_blocked": {
+            "avg": 0.817918181818182,
+            "min": 0,
+            "med": 0.50375,
+            "max": 11.1894,
+            "p(90)": 0.6339100000000001,
+            "p(95)": 0.9840449999999997
+        },
+        "http_req_connecting": {
+            "min": 0,
+            "med": 0.50375,
+            "max": 1.0023,
+            "p(90)": 0.5965500000000001,
+            "p(95)": 0.635555,
+            "avg": 0.33314545454545447
+        },
+        "data_received": {
+            "count": 9172,
+            "rate": 86454.9782778568
+        },
+        "http_reqs": {
+            "rate": 207.37129547676074,
+            "count": 22
+        },
+        "group_duration": {
+            "avg": 12.946450000000002,
+            "min": 4.1821,
+            "med": 11.247250000000001,
+            "max": 36.4487,
+            "p(90)": 22.38948,
+            "p(95)": 29.41908999999999
+        },
+        "iterations": {
+            "count": 1,
+            "rate": 9.425967976216398
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 3.7480181818181815,
+            "min": 1.5318,
+            "med": 3.10495,
+            "max": 9.7606,
+            "p(90)": 5.90622,
+            "p(95)": 6.457434999999999
+        },
+        "http_req_waiting": {
+            "min": 1.5106,
+            "med": 2.53345,
+            "max": 9.2374,
+            "p(90)": 5.90622,
+            "p(95)": 6.457434999999999,
+            "avg": 3.4061863636363627
+        },
+        "iteration_duration": {
+            "avg": 103.5716,
+            "min": 103.5716,
+            "med": 103.5716,
+            "max": 103.5716,
+            "p(90)": 103.5716,
+            "p(95)": 103.5716
+        }
+    }
+}
