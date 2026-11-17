@@ -13,6 +13,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import * as Speech from 'expo-speech';
 import PoseCapture from './src/PoseCapture';
+import ExerciseVideoGuide from './src/ExerciseVideoGuide';
 import { saveExerciseSession } from './src/api/sessionService';
 
 const colors = {
@@ -34,6 +35,8 @@ const exercises = [
     name: 'Mobilidade dos braços',
     detail: 'Movimentos leves para ombros e braços',
     duration: '5 min',
+    repetitions: 3,
+    repetitionUnit: 'ciclos completos',
     position: 'Sentado ou em pé',
     icon: '🙆',
     steps: [
@@ -43,29 +46,63 @@ const exercises = [
     ],
   },
   {
-    id: 'marcha',
-    name: 'Marcha sentada',
-    detail: 'Alternância suave das pernas',
+    id: 'inclinacao_lateral',
+    name: 'Inclinação lateral',
+    detail: 'Movimento suave do tronco para cada lado',
     duration: '5 min',
-    position: 'Sentado',
-    icon: '🪑',
+    repetitions: 3,
+    repetitionUnit: 'ciclos completos',
+    position: 'Em pé, com apoio',
+    icon: '↔',
     steps: [
-      'Sente-se em uma cadeira firme, com os pés apoiados no chão.',
-      'Eleve um pé alguns centímetros, sem pressa, e devolva-o ao chão.',
-      'Alterne as pernas em um ritmo confortável.',
+      'Fique em pé, com os pés apoiados e uma cadeira firme por perto.',
+      'Incline o tronco suavemente para um lado, sem forçar nem girar.',
+      'Volte ao centro e repita para o outro lado.',
     ],
   },
   {
-    id: 'calcanhares',
-    name: 'Elevação de calcanhares',
-    detail: 'Movimento com apoio estável por perto',
+    id: 'marcha',
+    name: 'Marcha no lugar',
+    detail: 'Elevação alternada dos joelhos com apoio por perto',
     duration: '5 min',
+    repetitions: 4,
+    repetitionUnit: 'ciclos completos',
     position: 'Em pé, com apoio',
-    icon: '🦶',
+    icon: '🚶',
     steps: [
       'Fique perto de uma cadeira firme ou bancada para ter apoio.',
-      'Se estiver confortável, eleve os calcanhares devagar.',
-      'Abaixe os pés lentamente e faça uma pausa.',
+      'Eleve um joelho alguns centímetros e devolva o pé ao chão.',
+      'Alterne as pernas em um ritmo confortável, mantendo o apoio por perto.',
+    ],
+  },
+  {
+    id: 'elevacao_lateral_perna',
+    name: 'Elevação lateral da perna',
+    detail: 'Movimento controlado para cada lado com apoio',
+    duration: '5 min',
+    repetitions: 3,
+    repetitionUnit: 'ciclos completos',
+    position: 'Em pé, com apoio',
+    icon: '🦵',
+    steps: [
+      'Fique perto de uma cadeira firme ou bancada para ter apoio.',
+      'Leve uma perna para o lado sem inclinar o tronco.',
+      'Volte o pé ao chão e repita do outro lado, sem forçar a amplitude.',
+    ],
+  },
+  {
+    id: 'agachamento_parcial',
+    name: 'Agachamento parcial',
+    detail: 'Flexão pequena dos joelhos com apoio',
+    duration: '5 min',
+    repetitions: 3,
+    repetitionUnit: 'ciclos completos',
+    position: 'Em pé, com apoio',
+    icon: '🪑',
+    steps: [
+      'Fique diante de uma cadeira firme ou bancada e mantenha o apoio por perto.',
+      'Flexione os joelhos só um pouco, como se fosse sentar.',
+      'Volte a ficar em pé devagar; não desça além do que for confortável.',
     ],
   },
 ];
@@ -78,19 +115,23 @@ const tabs = [
   { id: 'perfil', label: 'Perfil', icon: '○' },
 ];
 
-function App() {
+function VitajuApp() {
   const [activeTab, setActiveTab] = useState('inicio');
   const [fontScale, setFontScale] = useState(1);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraMounted, setCameraMounted] = useState(false);
+  const [isStoppingCamera, setIsStoppingCamera] = useState(false);
   const [selectedExercise, setSelectedExercise] = useState(exercises[0]);
   const [completedSessions, setCompletedSessions] = useState(0);
   const [movementCount, setMovementCount] = useState(0);
   const [detectedFrames, setDetectedFrames] = useState(0);
+  const [isCalibrating, setIsCalibrating] = useState(false);
   const [sessionStartedAt, setSessionStartedAt] = useState(null);
   const [pendingSession, setPendingSession] = useState(null);
   const [isSavingSession, setIsSavingSession] = useState(false);
   const savingSessionRef = useRef(false);
+  const cameraStopTimeoutRef = useRef(null);
   const [profileName, setProfileName] = useState('');
   const [profileAge, setProfileAge] = useState('');
   const [notice, setNotice] = useState('');
@@ -98,6 +139,12 @@ function App() {
   useEffect(() => {
     if (activeTab !== 'camera') {
       setCameraActive(false);
+      setCameraMounted(false);
+      setIsStoppingCamera(false);
+      if (cameraStopTimeoutRef.current !== null) {
+        clearTimeout(cameraStopTimeoutRef.current);
+        cameraStopTimeoutRef.current = null;
+      }
     }
   }, [activeTab]);
 
@@ -114,6 +161,9 @@ function App() {
 
   const openExercise = (exercise) => {
     setSelectedExercise(exercise);
+    setMovementCount(0);
+    setDetectedFrames(0);
+    setIsCalibrating(false);
     setNotice('');
     setActiveTab('camera');
   };
@@ -121,14 +171,31 @@ function App() {
   const enableCamera = () => {
     setMovementCount(0);
     setDetectedFrames(0);
+    setIsCalibrating(selectedExercise.id !== 'bracos');
     setSessionStartedAt(new Date().toISOString());
     setNotice('');
+    setCameraMounted(true);
+    setIsStoppingCamera(false);
     setCameraActive(true);
   };
 
-  const updatePoseMetrics = useCallback(({ movementCount: movements, detectedFrames: frames }) => {
+  const handleCameraStopped = useCallback(() => {
+    if (cameraStopTimeoutRef.current !== null) {
+      clearTimeout(cameraStopTimeoutRef.current);
+      cameraStopTimeoutRef.current = null;
+    }
+    setCameraMounted(false);
+    setIsStoppingCamera(false);
+  }, []);
+
+  const updatePoseMetrics = useCallback(({
+    movementCount: movements,
+    detectedFrames: frames,
+    isCalibrating: calibrating,
+  }) => {
     setMovementCount(movements);
     setDetectedFrames(frames);
+    setIsCalibrating(calibrating);
   }, []);
 
   const saveSession = async (session) => {
@@ -153,7 +220,7 @@ function App() {
   };
 
   const finishSession = async () => {
-    if (!sessionStartedAt || savingSessionRef.current) return;
+    if (!sessionStartedAt || savingSessionRef.current || isStoppingCamera) return;
 
     const finishedSession = {
       exerciseId: selectedExercise.id,
@@ -168,8 +235,10 @@ function App() {
     };
 
     setCameraActive(false);
+    setIsStoppingCamera(true);
     setSessionStartedAt(null);
     setPendingSession(finishedSession);
+    cameraStopTimeoutRef.current = setTimeout(handleCameraStopped, 1500);
     await saveSession(finishedSession);
   };
 
@@ -338,29 +407,43 @@ function App() {
       </Card>
 
       <View style={styles.cameraFrame}>
-        {cameraActive ? (
+        {cameraMounted ? (
           <PoseCapture
             onMetricsChange={updatePoseMetrics}
             renderText={Txt}
-            trackArmRaises={selectedExercise.id === 'bracos'}
+            exerciseId={selectedExercise.id}
+            targetRepetitions={selectedExercise.repetitions}
+            isActive={cameraActive}
+            onStopped={handleCameraStopped}
           />
         ) : (
           <View style={styles.cameraPlaceholder}>
             <View style={styles.cameraIcon}><Txt size={30}>◎</Txt></View>
-            <Txt size={17} bold>A captura de movimento aparecerá aqui</Txt>
+            <Txt size={17} bold>Sua imagem aparecerá aqui ao iniciar a câmera</Txt>
             <Txt size={14} muted style={styles.centeredText}>
               A análise acontece no aparelho. Nenhuma imagem ou vídeo é enviado ao servidor.
             </Txt>
           </View>
         )}
+        <ExerciseVideoGuide
+          key={selectedExercise.id}
+          exerciseId={selectedExercise.id}
+          exerciseName={selectedExercise.name}
+          movementCount={movementCount}
+          targetRepetitions={selectedExercise.repetitions}
+        />
       </View>
 
       <Card style={styles.noticeCard}>
         <Txt size={15} bold style={styles.noticeTitle}>Captura de movimento</Txt>
         <Txt size={14} muted>
-          O MediaPipe localiza pontos do corpo. A contagem experimental de elevações dos braços está disponível no exercício Mobilidade dos braços; não avalia postura clínica nem confirma se o exercício é seguro para você.
+          A contagem experimental acompanha ciclos dos braços, tronco e pernas. Ela não avalia postura clínica nem confirma se o exercício é seguro para você.
         </Txt>
-        <Txt size={14} bold style={styles.noticeTitle}>Movimentos detectados: {movementCount}</Txt>
+        <Txt size={14} bold style={styles.noticeTitle}>
+          {isCalibrating
+            ? 'Fique na posição inicial por um instante para ajustar a detecção.'
+            : `Repetições detectadas: ${movementCount} de ${selectedExercise.repetitions}`}
+        </Txt>
         <Txt size={12} muted>Quadros com pose identificada: {detectedFrames}</Txt>
       </Card>
 
@@ -381,19 +464,19 @@ function App() {
           <Txt size={14} bold style={styles.successText}>{notice}</Txt>
         </Card>
       ) : null}
-      {!cameraActive && pendingSession ? (
+      {cameraMounted ? (
+        <Button disabled={isStoppingCamera} onPress={finishSession}>
+          {isStoppingCamera ? 'Parando câmera...' : 'Parar câmera e salvar sessão'}
+        </Button>
+      ) : pendingSession ? (
         <Button
           disabled={isSavingSession}
           onPress={() => saveSession(pendingSession)}
         >
           {isSavingSession ? 'Salvando sessão...' : 'Tentar salvar sessão novamente'}
         </Button>
-      ) : !cameraActive ? (
-        <Button onPress={enableCamera}>Iniciar captura de movimento</Button>
       ) : (
-        <Button disabled={isSavingSession} onPress={finishSession}>
-          {isSavingSession ? 'Salvando sessão...' : 'Concluir e salvar sessão'}
-        </Button>
+        <Button onPress={enableCamera}>Iniciar captura de movimento</Button>
       )}
       <Txt size={12} muted style={styles.disclaimer}>
         O vídeo não sai do aparelho. A sessão salva no backend contém apenas exercício, tempo, quadros detectados e contagem experimental.
@@ -547,6 +630,10 @@ function App() {
   );
 }
 
+export default function App() {
+  return <VitajuApp />;
+}
+
 function ExerciseCard({ exercise, onPress, Txt }) {
   return (
     <TouchableOpacity accessibilityRole="button" activeOpacity={0.78} onPress={onPress}>
@@ -556,7 +643,7 @@ function ExerciseCard({ exercise, onPress, Txt }) {
           <Txt size={16} bold>{exercise.name}</Txt>
           <Txt size={13} muted>{exercise.detail}</Txt>
           <Txt size={12} bold style={styles.exerciseMeta}>
-            {exercise.position} · {exercise.duration}
+            {exercise.position} · {exercise.duration} · {exercise.repetitions} {exercise.repetitionUnit}
           </Txt>
         </View>
         <Txt size={23} bold style={styles.chevron}>›</Txt>
@@ -931,5 +1018,3 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
 });
-
-export default App;

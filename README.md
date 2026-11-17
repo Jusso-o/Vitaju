@@ -85,6 +85,15 @@ quadros detectados e horário de início. O `.env` contém somente o endereço
 local da API e é ignorado pelo Git; não coloque tokens ou senhas em variáveis
 `EXPO_PUBLIC_*`, pois elas são incorporadas ao JavaScript do app.
 
+Os cinco vídeos de exemplo ficam em `meu-app-vitaju/assets/videos/` e são
+reproduzidos localmente na tela de cada exercício. Para gerá-los novamente no
+Windows, instale Python com Pillow e NumPy e o FFmpeg no `PATH`; depois execute
+na pasta `meu-app-vitaju`:
+
+```powershell
+python scripts\gerar_videos.py
+```
+
 O APK de desenvolvimento é construído localmente pelo Gradle. Ele precisa do
 Metro para carregar o JavaScript durante os testes; os dados resumidos são
 transmitidos por HTTP na rede local. A API deste protótipo não tem autenticação,
@@ -97,10 +106,21 @@ autorização, HTTPS e uma política de retenção/exclusão de dados.
 ## Captura de movimento e privacidade
 
 A câmera frontal e o modelo MediaPipe são usados localmente. A contagem
-experimental reconhece ciclos de elevação dos braços apenas no exercício
-“Mobilidade dos braços”; nos outros exercícios, a pose é detectada sem
-contagem de repetições. A API recebe somente o exercício, duração, quadros
-detectados, movimentos contados e horário de início.
+experimental acompanha os exercícios dos braços, inclinação lateral, marcha
+alternada, elevação lateral da perna e agachamento parcial. A detecção de pernas
+e tronco calibra a posição inicial antes de começar a contar. A API recebe
+somente o exercício, duração, quadros detectados, movimentos contados e horário
+de início.
+
+Para reduzir o uso do processador, a detecção é limitada a cinco quadros por
+segundo e a interface atualiza os pontos e métricas em intervalos menores. Ao
+encerrar uma sessão, o app desativa o fluxo da câmera antes de removê-lo da tela.
+
+A tela sobrepõe ao quadro da câmera o vídeo de exemplo do exercício e uma
+contagem das repetições restantes. As metas acompanham os vídeos: três ciclos
+para braços, inclinação, elevação lateral da perna e agachamento; quatro ciclos
+completos na marcha alternada. A detecção de movimentos é experimental, não
+avalia postura clínica e não confirma se o exercício é seguro ou indicado.
 
 Essa detecção é experimental: não avalia postura clínica e não confirma que um
 movimento é seguro ou indicado. Os exercícios são informativos e não substituem

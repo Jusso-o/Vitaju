@@ -8,6 +8,11 @@ import {
   usePoseDetection,
 } from 'react-native-mediapipe-posedetection';
 import { useCameraPermission, useCameraDevice } from 'react-native-vision-camera';
+import {
+  createExerciseRepetitionTracker,
+  isExercisePoseCalibrating,
+  processExercisePose,
+} from './exerciseRepetitionTracker';
 
 const MODEL = 'pose_landmarker_lite.task';
 const DETECTOR_OPTIONS = {
@@ -17,18 +22,24 @@ const DETECTOR_OPTIONS = {
   minTrackingConfidence: 0.4,
   delegate: Delegate.CPU,
   mirrorMode: 'mirror-front-only',
-  fpsMode: 8,
+  fpsMode: 5,
 };
 const MIN_LANDMARK_VISIBILITY = 0.25;
 const POSE_STALE_TIMEOUT_MS = 1000;
-const WRIST_ABOVE_SHOULDER_MARGIN = 0.08;
-const WRIST_RETURN_MARGIN = 0.02;
-const REQUIRED_TRANSITION_FRAMES = 2;
+const POSE_OVERLAY_UPDATE_INTERVAL_MS = 500;
+const METRICS_UPDATE_INTERVAL_MS = 1000;
 const SKELETON_CONNECTIONS = KnownPoseLandmarkConnections.filter(
   ([from, to]) => from >= 11 && from <= 32 && to >= 11 && to <= 32,
 );
 
-export default function PoseCapture({ onMetricsChange, renderText, trackArmRaises }) {
+export default function PoseCapture({
+  onMetricsChange,
+  renderText,
+  exerciseId,
+  targetRepetitions,
+  isActive,
+  onStopped,
+}) {
   const { hasPermission, requestPermission } = useCameraPermission();
   const device = useCameraDevice('front');
   const [posePoints, setPosePoints] = useState([]);
@@ -38,33 +49,59 @@ export default function PoseCapture({ onMetricsChange, renderText, trackArmRaise
   const [permissionBusy, setPermissionBusy] = useState(false);
   const poseStatusTimer = useRef(null);
   const detectedFrames = useRef(0);
-  const movementCount = useRef(0);
-  const armPhase = useRef('down');
-  const transitionFrames = useRef(0);
+  const lastOverlayUpdateAt = useRef(0);
+  const lastMetricsUpdate = useRef({
+    movementCount: 0,
+    isCalibrating: exerciseId !== 'bracos',
+    timestamp: 0,
+  });
+  const repetitionTracker = useRef(null);
+  if (!repetitionTracker.current) {
+    repetitionTracker.current = createExerciseRepetitionTracker();
+  }
 
   const clearPoseStatus = useCallback(() => {
     if (poseStatusTimer.current !== null) {
       clearTimeout(poseStatusTimer.current);
       poseStatusTimer.current = null;
     }
-    setPosePoints([]);
+    setPosePoints((points) => (points.length ? [] : points));
     setPoseVisible(false);
   }, []);
+
+  const reportMetrics = useCallback((movementCount, frames, isCalibrating) => {
+    const now = Date.now();
+    const previous = lastMetricsUpdate.current;
+    if (
+      movementCount === previous.movementCount &&
+      isCalibrating === previous.isCalibrating &&
+      now - previous.timestamp < METRICS_UPDATE_INTERVAL_MS
+    ) {
+      return;
+    }
+
+    lastMetricsUpdate.current = { movementCount, isCalibrating, timestamp: now };
+    onMetricsChange({ movementCount, detectedFrames: frames, isCalibrating });
+  }, [onMetricsChange]);
 
   const onResults = useCallback((result, viewCoordinator) => {
     const detectedPose =
       result.results?.[0]?.landmarks?.[0] ?? result.landmarks?.[0] ?? [];
     if (detectedPose.length < 33) {
       clearPoseStatus();
-      onMetricsChange({
-        movementCount: movementCount.current,
-        detectedFrames: detectedFrames.current,
-      });
+      reportMetrics(
+        repetitionTracker.current.movementCount,
+        detectedFrames.current,
+        isExercisePoseCalibrating(
+          repetitionTracker.current,
+          exerciseId,
+        ),
+      );
       return;
     }
 
     detectedFrames.current += 1;
-    setPoseVisible(true);
+    setPoseVisible((visible) => (visible ? visible : true));
     if (poseStatusTimer.current !== null) {
       clearTimeout(poseStatusTimer.current);
     }
@@ -74,54 +111,34 @@ export default function PoseCapture({ onMetricsChange, renderText, trackArmRaise
       setPoseVisible(false);
     }, POSE_STALE_TIMEOUT_MS);
 
-    const visibleArms = [
-      { shoulder: detectedPose[11], wrist: detectedPose[15] },
-      { shoulder: detectedPose[12], wrist: detectedPose[16] },
-    ].filter(
-      ({ shoulder, wrist }) =>
-        (shoulder.visibility ?? shoulder.presence ?? 1) >= MIN_LANDMARK_VISIBILITY &&
-        (wrist.visibility ?? wrist.presence ?? 1) >= MIN_LANDMARK_VISIBILITY,
+    const tracking = processExercisePose(
+      repetitionTracker.current,
+      exerciseId,
+      detectedPose,
+      targetRepetitions,
     );
 
-    if (trackArmRaises && visibleArms.length === 0) {
-      transitionFrames.current = 0;
-    } else if (trackArmRaises) {
-      const armRaised = visibleArms.some(
-        ({ shoulder, wrist }) =>
-          wrist.y < shoulder.y - WRIST_ABOVE_SHOULDER_MARGIN,
+    const now = Date.now();
+    if (now - lastOverlayUpdateAt.current >= POSE_OVERLAY_UPDATE_INTERVAL_MS) {
+      lastOverlayUpdateAt.current = now;
+      const frameDimensions = viewCoordinator.getFrameDims(result);
+      setPosePoints(
+        detectedPose.map((point, index) => (
+          index < 11
+            ? null
+            : {
+              ...point,
+              ...viewCoordinator.convertPoint(frameDimensions, point),
+            }
+        )),
       );
-      const armsReturned = visibleArms.every(
-        ({ shoulder, wrist }) => wrist.y >= shoulder.y - WRIST_RETURN_MARGIN,
-      );
-
-      if (armPhase.current === 'down') {
-        transitionFrames.current = armRaised ? transitionFrames.current + 1 : 0;
-        if (transitionFrames.current >= REQUIRED_TRANSITION_FRAMES) {
-          armPhase.current = 'raised';
-          transitionFrames.current = 0;
-        }
-      } else {
-        transitionFrames.current = armsReturned ? transitionFrames.current + 1 : 0;
-        if (transitionFrames.current >= REQUIRED_TRANSITION_FRAMES) {
-          armPhase.current = 'down';
-          transitionFrames.current = 0;
-          movementCount.current += 1;
-        }
-      }
     }
-
-    const frameDimensions = viewCoordinator.getFrameDims(result);
-    setPosePoints(
-      detectedPose.map((point) => ({
-        ...point,
-        ...viewCoordinator.convertPoint(frameDimensions, point),
-      })),
+    reportMetrics(
+      tracking.movementCount,
+      detectedFrames.current,
+      tracking.isCalibrating,
     );
-    onMetricsChange({
-      movementCount: movementCount.current,
-      detectedFrames: detectedFrames.current,
-    });
-  }, [clearPoseStatus, onMetricsChange, trackArmRaises]);
+  }, [clearPoseStatus, exerciseId, reportMetrics, targetRepetitions]);
 
   const onDetectionError = useCallback((error) => {
     clearPoseStatus();
@@ -141,7 +158,8 @@ export default function PoseCapture({ onMetricsChange, renderText, trackArmRaise
   const onPreviewStopped = useCallback(() => {
     clearPoseStatus();
     setCameraStatus('Preview da câmera interrompida');
-  }, [clearPoseStatus]);
+    onStopped();
+  }, [clearPoseStatus, onStopped]);
 
   useEffect(() => () => {
     if (poseStatusTimer.current !== null) {
@@ -215,7 +233,7 @@ export default function PoseCapture({ onMetricsChange, renderText, trackArmRaise
       <Camera
         style={[StyleSheet.absoluteFill, styles.cameraPreview]}
         device={device}
-        isActive={true}
+        isActive={isActive}
         preview={true}
         pixelFormat="rgb"
         resizeMode="contain"
@@ -263,6 +281,7 @@ export default function PoseCapture({ onMetricsChange, renderText, trackArmRaise
         })}
         {posePoints.map((point, index) => {
           if (
+            !point ||
             index < 11 ||
             (point.visibility ?? point.presence ?? 1) < MIN_LANDMARK_VISIBILITY ||
             !Number.isFinite(point.x) ||
