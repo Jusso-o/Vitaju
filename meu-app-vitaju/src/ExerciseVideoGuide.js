@@ -15,6 +15,9 @@ export default function ExerciseVideoGuide({
   exerciseName,
   movementCount,
   targetRepetitions,
+  currentSet = 1,
+  totalSets = 3,
+  isResting = false,
 }) {
   const player = useVideoPlayer(videoSources[exerciseId], (videoPlayer) => {
     videoPlayer.loop = true;
@@ -36,10 +39,14 @@ export default function ExerciseVideoGuide({
       pointerEvents="box-none"
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`Vídeo de exemplo: ${exerciseName}. Faltam ${remaining} repetições.`}
+      accessibilityLabel={`Série ${currentSet} de ${totalSets}. Vídeo de exemplo: ${exerciseName}. Faltam ${remaining} repetições.`}
       style={styles.panel}
     >
-      <Text style={styles.label}>VÍDEO DE EXEMPLO</Text>
+      <Text style={styles.label}>
+        {isResting
+          ? `PAUSA · SÉRIE ${currentSet}/${totalSets}`
+          : `SÉRIE ${currentSet}/${totalSets}`}
+      </Text>
       <VideoView
         player={player}
         style={styles.video}

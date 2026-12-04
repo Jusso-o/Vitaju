@@ -1,10 +1,15 @@
 package br.com.vitaju.api.session;
 
+import br.com.vitaju.api.account.Account;
+import br.com.vitaju.api.exercise.Exercise;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
@@ -15,11 +20,13 @@ public class ExerciseSession {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 40)
-    private String exerciseId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private Account user;
 
-    @Column(nullable = false, length = 120)
-    private String exerciseName;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "exercise_id", nullable = false)
+    private Exercise exercise;
 
     @Column(nullable = false)
     private int movementCount;
@@ -37,14 +44,14 @@ public class ExerciseSession {
     }
 
     public ExerciseSession(
-            String exerciseId,
-            String exerciseName,
+            Account user,
+            Exercise exercise,
             int movementCount,
             int detectedFrames,
             int durationSeconds,
             Instant startedAt) {
-        this.exerciseId = exerciseId;
-        this.exerciseName = exerciseName;
+        this.user = user;
+        this.exercise = exercise;
         this.movementCount = movementCount;
         this.detectedFrames = detectedFrames;
         this.durationSeconds = durationSeconds;
@@ -55,12 +62,12 @@ public class ExerciseSession {
         return id;
     }
 
-    public String getExerciseId() {
-        return exerciseId;
+    public Account getUser() {
+        return user;
     }
 
-    public String getExerciseName() {
-        return exerciseName;
+    public Exercise getExercise() {
+        return exercise;
     }
 
     public int getMovementCount() {

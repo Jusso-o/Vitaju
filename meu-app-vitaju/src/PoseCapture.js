@@ -22,7 +22,7 @@ const DETECTOR_OPTIONS = {
   minTrackingConfidence: 0.4,
   delegate: Delegate.CPU,
   mirrorMode: 'mirror-front-only',
-  fpsMode: 5,
+  fpsMode: 10,
 };
 const MIN_LANDMARK_VISIBILITY = 0.25;
 const POSE_STALE_TIMEOUT_MS = 1000;
@@ -85,8 +85,9 @@ export default function PoseCapture({
   }, [onMetricsChange]);
 
   const onResults = useCallback((result, viewCoordinator) => {
-    const detectedPose =
-      result.results?.[0]?.landmarks?.[0] ?? result.landmarks?.[0] ?? [];
+    const poseResult = result.results?.[0] ?? result;
+    const detectedPose = poseResult.landmarks?.[0] ?? [];
+    const worldLandmarks = poseResult.worldLandmarks?.[0] ?? [];
     if (detectedPose.length < 33) {
       clearPoseStatus();
       reportMetrics(
@@ -116,6 +117,7 @@ export default function PoseCapture({
       exerciseId,
       detectedPose,
       targetRepetitions,
+      worldLandmarks,
     );
 
     const now = Date.now();
